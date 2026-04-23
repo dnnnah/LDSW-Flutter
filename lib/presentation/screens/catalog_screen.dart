@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/game_model.dart';
+import '../../data/services/favorites_service.dart';
 import '../../data/services/game_service.dart';
 import '../widgets/game_list_card.dart';
 import '../widgets/game_grid_card.dart';
+import 'favorites_screen.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
@@ -13,14 +15,72 @@ class CatalogScreen extends StatefulWidget {
 }
 
 class _CatalogScreenState extends State<CatalogScreen> {
-  final _service = GameService();
+  final _gameService = GameService();
+  final _favService = FavoritesService();
+
   late Future<List<Game>> _games;
+  Set<int> _favoriteIds = {};
   bool _isGrid = false;
 
   @override
   void initState() {
     super.initState();
-    _games = _service.fetchGames();
+    _games = _gameService.fetchGames();
+    _loadFavoriteIds();
+  }
+
+  Future<void> _loadFavoriteIds() async {
+    final favs = await _favService.getFavorites();
+    if (mounted) {
+      setState(() {
+        _favoriteIds = favs.map((f) => f.gameId).toSet();
+      });
+    }
+  }
+
+  Future<void> _toggleFavorite(Game game) async {
+    if (_favoriteIds.contains(game.id)) {
+      // Buscar el docId y eliminar
+      final favs = await _favService.getFavorites();
+      final fav = favs.firstWhere((f) => f.gameId == game.id);
+      await _favService.removeFavorite(fav.docId);
+
+      if (mounted) {
+        setState(() => _favoriteIds.remove(game.id));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${game.name} eliminado de favoritos'),
+            backgroundColor: AppColors.labelSecondary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+          ),
+        );
+      }
+    } else {
+      // Agregar
+      await _favService.addFavorite(
+        gameId: game.id,
+        name: game.name,
+        rating: game.rating,
+        imageUrl: game.backgroundImage,
+      );
+
+      if (mounted) {
+        setState(() => _favoriteIds.add(game.id));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${game.name} guardado en favoritos'),
+            backgroundColor: AppColors.primary,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+            ),
+          ),
+        );
+      }
+    }
   }
 
   @override
@@ -55,9 +115,36 @@ class _CatalogScreenState extends State<CatalogScreen> {
             icon: Icons.arrow_back_ios_new_rounded,
             onTap: () => Navigator.pop(context),
           ),
-          _ViewToggle(
-            isGrid: _isGrid,
-            onToggle: (val) => setState(() => _isGrid = val),
+          Row(
+            children: [
+              _IconButton(
+                icon: Icons.bookmark_rounded,
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    PageRouteBuilder(
+                      pageBuilder: (_, __, ___) => const FavoritesScreen(),
+                      transitionsBuilder: (_, animation, __, child) =>
+                          FadeTransition(
+                            opacity: CurvedAnimation(
+                              parent: animation,
+                              curve: Curves.easeOut,
+                            ),
+                            child: child,
+                          ),
+                      transitionDuration: const Duration(milliseconds: 400),
+                    ),
+                  );
+                  // Recargar favoritos al volver
+                  _loadFavoriteIds();
+                },
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              _ViewToggle(
+                isGrid: _isGrid,
+                onToggle: (val) => setState(() => _isGrid = val),
+              ),
+            ],
           ),
         ],
       ),
@@ -123,7 +210,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
         AppSpacing.xl,
       ),
       itemCount: games.length,
-      itemBuilder: (_, i) => GameListCard(game: games[i]),
+      itemBuilder: (_, i) => GameListCard(
+        game: games[i],
+        isFavorite: _favoriteIds.contains(games[i].id),
+        onFavorite: () => _toggleFavorite(games[i]),
+      ),
     );
   }
 
@@ -143,15 +234,18 @@ class _CatalogScreenState extends State<CatalogScreen> {
         childAspectRatio: 0.7,
       ),
       itemCount: games.length,
-      itemBuilder: (_, i) => GameGridCard(game: games[i]),
+      itemBuilder: (_, i) => GameGridCard(
+        game: games[i],
+        isFavorite: _favoriteIds.contains(games[i].id),
+        onFavorite: () => _toggleFavorite(games[i]),
+      ),
     );
   }
 }
 
-// ── Botón icono reutilizable ──
+// ── Botón icono ──
 class _IconButton extends StatelessWidget {
   const _IconButton({required this.icon, required this.onTap});
-
   final IconData icon;
   final VoidCallback onTap;
 
@@ -181,7 +275,6 @@ class _IconButton extends StatelessWidget {
 // ── Toggle lista/grid ──
 class _ViewToggle extends StatelessWidget {
   const _ViewToggle({required this.isGrid, required this.onToggle});
-
   final bool isGrid;
   final ValueChanged<bool> onToggle;
 
@@ -224,7 +317,6 @@ class _ToggleBtn extends StatelessWidget {
     required this.isActive,
     required this.onTap,
   });
-
   final IconData icon;
   final bool isActive;
   final VoidCallback onTap;

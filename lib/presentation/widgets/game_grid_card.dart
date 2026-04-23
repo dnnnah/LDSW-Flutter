@@ -3,11 +3,19 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/game_model.dart';
 import 'game_image.dart';
 import 'rating_badge.dart';
+import 'favorite_button.dart';
 
 class GameGridCard extends StatelessWidget {
-  const GameGridCard({super.key, required this.game});
+  const GameGridCard({
+    super.key,
+    required this.game,
+    required this.isFavorite,
+    required this.onFavorite,
+  });
 
   final Game game;
+  final bool isFavorite;
+  final VoidCallback onFavorite;
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +34,23 @@ class GameGridCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: GameImage(url: game.backgroundImage)),
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                GameImage(url: game.backgroundImage),
+                Positioned(
+                  top: AppSpacing.sm,
+                  right: AppSpacing.sm,
+                  child: FavoriteButton(
+                    isFavorite: isFavorite,
+                    onTap: onFavorite,
+                    small: true,
+                  ),
+                ),
+              ],
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.all(AppSpacing.sm + 2),
             child: Column(

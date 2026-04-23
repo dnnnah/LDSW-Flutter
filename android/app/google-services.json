@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "398478136602",
+    "project_id": "gamevault-flutter",
+    "storage_bucket": "gamevault-flutter.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:398478136602:android:4e016cf7a5bf6c7bfcc8a3",
+        "android_client_info": {
+          "package_name": "com.example.catalogo_movil"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAnEEudXwo5B6WnBlgOuvNcwGi12eesx2c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
