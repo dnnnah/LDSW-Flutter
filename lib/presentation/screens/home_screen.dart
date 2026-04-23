@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
-import 'catalog_screen.dart';
+import 'login_screen.dart';
+import 'register_screen.dart';
+import 'home_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -21,7 +23,6 @@ class HomeScreen extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: AppColors.gradientDark,
-                stops: [0.0, 1.0],
               ),
             ),
           ),
@@ -30,7 +31,6 @@ class HomeScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   const Spacer(),
                   _buildIcon(),
@@ -39,7 +39,9 @@ class HomeScreen extends StatelessWidget {
                   const SizedBox(height: AppSpacing.xs),
                   _buildSubtitle(),
                   const Spacer(),
-                  _buildCTA(context),
+                  _buildLoginButton(context),
+                  const SizedBox(height: AppSpacing.md),
+                  _buildRegisterButton(context),
                   const SizedBox(height: AppSpacing.lg),
                   _buildFootnote(),
                   const SizedBox(height: AppSpacing.xl),
@@ -95,12 +97,12 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCTA(BuildContext context) {
+  Widget _buildLoginButton(BuildContext context) {
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
         PageRouteBuilder(
-          pageBuilder: (_, __, ___) => const CatalogScreen(),
+          pageBuilder: (_, __, ___) => const LoginScreen(),
           transitionsBuilder: (_, animation, __, child) => FadeTransition(
             opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
             child: child,
@@ -116,7 +118,7 @@ class HomeScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
         child: const Text(
-          'Explorar Catálogo',
+          'Iniciar sesión',
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 17,
@@ -129,9 +131,44 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  Widget _buildRegisterButton(BuildContext context) {
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        PageRouteBuilder(
+          pageBuilder: (_, __, ___) => const RegisterScreen(),
+          transitionsBuilder: (_, animation, __, child) => FadeTransition(
+            opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+            child: child,
+          ),
+          transitionDuration: const Duration(milliseconds: 400),
+        ),
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md + 2),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.15),
+          borderRadius: BorderRadius.circular(AppRadius.lg),
+          border: Border.all(color: Colors.white.withOpacity(0.3), width: 1),
+        ),
+        child: const Text(
+          'Crear cuenta',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+            letterSpacing: -0.3,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildFootnote() {
     return Text(
-      'Bienvenido a la pantalla de inicio · Donnovan Trejo',
+      'Bienvenido a la pantalla de inicio · Hello World',
       style: TextStyle(
         fontSize: 13,
         color: Colors.white.withOpacity(0.3),

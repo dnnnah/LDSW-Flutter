@@ -3,9 +3,13 @@ import '../../core/theme/app_theme.dart';
 import '../../data/models/game_model.dart';
 import '../../data/services/favorites_service.dart';
 import '../../data/services/game_service.dart';
+import '../../data/services/auth_service.dart';
 import '../widgets/game_list_card.dart';
 import '../widgets/game_grid_card.dart';
+import 'home_screen.dart';
 import 'favorites_screen.dart';
+import 'detail_screen.dart';
+import 'admin_screen.dart';
 
 class CatalogScreen extends StatefulWidget {
   const CatalogScreen({super.key});
@@ -17,6 +21,7 @@ class CatalogScreen extends StatefulWidget {
 class _CatalogScreenState extends State<CatalogScreen> {
   final _gameService = GameService();
   final _favService = FavoritesService();
+  final _authService = AuthService();
 
   late Future<List<Game>> _games;
   Set<int> _favoriteIds = {};
@@ -40,11 +45,9 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   Future<void> _toggleFavorite(Game game) async {
     if (_favoriteIds.contains(game.id)) {
-      // Buscar el docId y eliminar
       final favs = await _favService.getFavorites();
       final fav = favs.firstWhere((f) => f.gameId == game.id);
       await _favService.removeFavorite(fav.docId);
-
       if (mounted) {
         setState(() => _favoriteIds.remove(game.id));
         ScaffoldMessenger.of(context).showSnackBar(
@@ -59,14 +62,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
         );
       }
     } else {
-      // Agregar
       await _favService.addFavorite(
         gameId: game.id,
         name: game.name,
         rating: game.rating,
         imageUrl: game.backgroundImage,
       );
-
       if (mounted) {
         setState(() => _favoriteIds.add(game.id));
         ScaffoldMessenger.of(context).showSnackBar(
@@ -81,6 +82,24 @@ class _CatalogScreenState extends State<CatalogScreen> {
         );
       }
     }
+  }
+
+  void _goToDetail(BuildContext context, Game game) {
+    Navigator.push(
+      context,
+      PageRouteBuilder(
+        pageBuilder: (ctx, anim, sec) => DetailScreen(
+          game: game,
+          isFavorite: _favoriteIds.contains(game.id),
+          onFavorite: () => _toggleFavorite(game),
+        ),
+        transitionsBuilder: (ctx, anim, sec, child) => FadeTransition(
+          opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
+          child: child,
+        ),
+        transitionDuration: const Duration(milliseconds: 400),
+      ),
+    );
   }
 
   @override
@@ -111,23 +130,45 @@ class _CatalogScreenState extends State<CatalogScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Logout
           _IconButton(
-            icon: Icons.arrow_back_ios_new_rounded,
-            onTap: () => Navigator.pop(context),
+            icon: Icons.logout_rounded,
+            onTap: () async {
+              _authService.logout();
+              if (mounted) {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder: (ctx, anim, sec) => const HomeScreen(),
+                    transitionsBuilder: (ctx, anim, sec, child) =>
+                        FadeTransition(
+                          opacity: CurvedAnimation(
+                            parent: anim,
+                            curve: Curves.easeOut,
+                          ),
+                          child: child,
+                        ),
+                    transitionDuration: const Duration(milliseconds: 400),
+                  ),
+                  (route) => false,
+                );
+              }
+            },
           ),
           Row(
             children: [
+              // Admin
               _IconButton(
-                icon: Icons.bookmark_rounded,
+                icon: Icons.admin_panel_settings_rounded,
                 onTap: () async {
                   await Navigator.push(
                     context,
                     PageRouteBuilder(
-                      pageBuilder: (_, __, ___) => const FavoritesScreen(),
-                      transitionsBuilder: (_, animation, __, child) =>
+                      pageBuilder: (ctx, anim, sec) => const AdminScreen(),
+                      transitionsBuilder: (ctx, anim, sec, child) =>
                           FadeTransition(
                             opacity: CurvedAnimation(
-                              parent: animation,
+                              parent: anim,
                               curve: Curves.easeOut,
                             ),
                             child: child,
@@ -135,7 +176,28 @@ class _CatalogScreenState extends State<CatalogScreen> {
                       transitionDuration: const Duration(milliseconds: 400),
                     ),
                   );
-                  // Recargar favoritos al volver
+                },
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              // Favoritos
+              _IconButton(
+                icon: Icons.bookmark_rounded,
+                onTap: () async {
+                  await Navigator.push(
+                    context,
+                    PageRouteBuilder(
+                      pageBuilder: (ctx, anim, sec) => const FavoritesScreen(),
+                      transitionsBuilder: (ctx, anim, sec, child) =>
+                          FadeTransition(
+                            opacity: CurvedAnimation(
+                              parent: anim,
+                              curve: Curves.easeOut,
+                            ),
+                            child: child,
+                          ),
+                      transitionDuration: const Duration(milliseconds: 400),
+                    ),
+                  );
                   _loadFavoriteIds();
                 },
               ),
@@ -210,10 +272,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
         AppSpacing.xl,
       ),
       itemCount: games.length,
-      itemBuilder: (_, i) => GameListCard(
-        game: games[i],
-        isFavorite: _favoriteIds.contains(games[i].id),
-        onFavorite: () => _toggleFavorite(games[i]),
+      itemBuilder: (context, i) => GestureDetector(
+        onTap: () => _goToDetail(context, games[i]),
+        child: GameListCard(
+          game: games[i],
+          isFavorite: _favoriteIds.contains(games[i].id),
+          onFavorite: () => _toggleFavorite(games[i]),
+        ),
       ),
     );
   }
@@ -234,10 +299,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
         childAspectRatio: 0.7,
       ),
       itemCount: games.length,
-      itemBuilder: (_, i) => GameGridCard(
-        game: games[i],
-        isFavorite: _favoriteIds.contains(games[i].id),
-        onFavorite: () => _toggleFavorite(games[i]),
+      itemBuilder: (context, i) => GestureDetector(
+        onTap: () => _goToDetail(context, games[i]),
+        child: GameGridCard(
+          game: games[i],
+          isFavorite: _favoriteIds.contains(games[i].id),
+          onFavorite: () => _toggleFavorite(games[i]),
+        ),
       ),
     );
   }
